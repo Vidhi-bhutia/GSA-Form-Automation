@@ -1,0 +1,10 @@
+# Survey data and local configuration
+.venv/
+__pycache__/
+pre_survey/.env
+pre_survey/students.xlsx
+pre_survey/results.xlsx
+pre_survey/automation.log
+pre_survey/.run_state.json
+pre_survey/__pycache__/
+pre_survey/.venv/
