@@ -4,7 +4,7 @@ Independent Python terminal automation for the December Post-Survey. It has no G
 
 ## Live form status and configuration
 
-The live Post-Survey at `https://producttrialfeedback.geministudentambassador.com/` was inspected without submitting. Its title, named fields, required markers, matrix, preferred-tool choices and star-rating controls match the mapping. The inspection also confirmed the real prior-use, usability and iteration options documented below. State, branch, 2027-plan and multi-select choices must still be matched to the actual live option text; **run `--inspect` and preview before submission**.
+The live Post-Survey at `https://producttrialfeedback.geministudentambassador.com/` was inspected without submitting. Its title, named fields, required markers, matrix, preferred-tool choices and star-rating controls match the mapping. The inspection also confirmed the real prior-use, usability and iteration options documented below. `Branch / Major` is single-select; `Tools You Used Tonight` is multi-select. **Run `--inspect` and preview before submission.**
 
 Edit `post_survey/.env` and set `AMBASSADOR_EMAIL`. The live `POST_SURVEY_URL`, ambassador name and GID are supplied as editable settings. `--inspect` only needs the URL and can run before the ambassador email is configured. No configuration secrets are logged. If the form has different wording or control roles, update `QUESTION_LABELS` in `config.py` only after inspecting the live form.
 
@@ -30,7 +30,7 @@ The form's actual answer formats include prior-use choices (`Never heard of it`,
 
 ## Workbook data and participant checklist
 
-Enter one participant's own responses per Students row. Keep email exactly the same as the Pre-Survey email. Phone numbers accept a 10-digit Indian mobile number or a single `+91` prefix. Pipe-separate multi-select tools, e.g. `Gemini Chat|Nano Banana|Lyria`. Leave follow-up prompts blank when none were provided; when supplied, provide 2–5 original prompts. Do not copy the Example sheet as real responses.
+Enter one participant's own responses per Students row. Keep email exactly the same as the Pre-Survey email. Phone numbers accept a 10-digit Indian mobile number or a single `+91` prefix. For `Tools You Used Tonight`, separate one or more exact form options with `|`: `Gemini Chat`, `Gemini Advanced`, `Custom Gems`, `Gemini Canvas`, `Veo`, `Lyria`, `Gemini Deep Research`, `Other`, or `None`. Leave follow-up prompts blank when none were provided; when supplied, provide 2–5 original prompts. Do not copy the Example sheet as real responses.
 
 Before processing, participants should confirm:
 

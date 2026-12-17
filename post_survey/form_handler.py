@@ -103,7 +103,8 @@ FIELD_SECTIONS = {
 
 TEXT_FIELDS = {
     "full_name", "email", "phone_number", "college_name", "branch", "state",
-    "city", "plan_area", "motto_2027", "plan_description", "gemini_chat_link",
+    "city", "ambassador_name", "ambassador_email", "ambassador_gid", "plan_area",
+    "motto_2027", "plan_description", "gemini_chat_link",
     "google_doc_link", "nano_banana_prompt", "nano_banana_generation_link",
     "nano_banana_followup_prompts", "lyria_prompt", "lyria_track_link",
     "the_win", "the_friction", "the_idea", "tools_usage_description",
@@ -128,6 +129,12 @@ def _visible(locator: Locator) -> list[Locator]:
     return [locator.nth(index) for index in range(locator.count()) if locator.nth(index).is_visible()]
 
 
+def _answer_controls(locator: Locator) -> list[Locator]:
+    matches = _visible(locator)
+    primary = [match for match in matches if match.get_attribute("placeholder") != "Find an option"]
+    return primary or matches
+
+
 def _question_scope(page: Page, label: str) -> Locator | None:
     pattern = _label_pattern(label)
     for role in ("group", "radiogroup"):
@@ -140,7 +147,7 @@ def _question_scope(page: Page, label: str) -> Locator | None:
 
 
 def _named_field(page: Page, role: str, label: str) -> Locator | None:
-    matches = _visible(page.get_by_role(role, name=_label_pattern(label)))
+    matches = _answer_controls(page.get_by_role(role, name=_label_pattern(label)))
     if len(matches) == 1:
         return matches[0]
     if len(matches) > 1:
@@ -151,7 +158,7 @@ def _named_field(page: Page, role: str, label: str) -> Locator | None:
 def _field_control(page: Page, label: str, scope: Locator | None) -> Locator | None:
     if scope is not None:
         for role in ("textbox", "combobox"):
-            matches = _visible(scope.get_by_role(role))
+            matches = _answer_controls(scope.get_by_role(role))
             if len(matches) == 1:
                 return matches[0]
             if len(matches) > 1:
@@ -160,6 +167,32 @@ def _field_control(page: Page, label: str, scope: Locator | None) -> Locator | N
         if len(controls) == 1:
             return controls[0]
     return _named_field(page, "textbox", label) or _named_field(page, "combobox", label)
+
+
+def _select_dropdown_option(page: Page, control: Locator, label: str, answer: str) -> None:
+    if control.get_attribute("aria-expanded") != "true":
+        control.click(timeout=8000)
+
+    search_inputs = _visible(page.get_by_placeholder("Find an option"))
+    if len(search_inputs) > 1:
+        raise FormError(f"Multiple option search fields are open for '{label}'.")
+    search_control = search_inputs[0] if search_inputs else control
+    tag_name = search_control.evaluate("(element) => element.tagName.toLowerCase()")
+    if tag_name in {"input", "textarea"}:
+        search_control.fill(answer, timeout=8000)
+
+    option = page.get_by_role("option", name=answer, exact=True)
+    try:
+        option.wait_for(state="visible", timeout=8000)
+    except PlaywrightTimeoutError as exc:
+        raise FormError(f"The option '{answer}' did not appear for '{label}'.") from exc
+    if option.count() != 1:
+        raise FormError(f"The option '{answer}' is not unique for '{label}'.")
+    if (
+        option.get_attribute("aria-selected") != "true"
+        and option.get_attribute("aria-checked") != "true"
+    ):
+        option.click(timeout=8000)
 
 
 def _select_or_type(page: Page, label: str, answer: str) -> None:
@@ -173,18 +206,9 @@ def _select_or_type(page: Page, label: str, answer: str) -> None:
         return
     role = control.get_attribute("role")
     if role == "combobox" or control.get_attribute("aria-autocomplete"):
-        if tag_name in {"input", "textarea"}:
-            control.fill(answer, timeout=8000)
-        else:
-            control.click(timeout=8000)
-        option = page.get_by_role("option", name=answer, exact=True)
-        try:
-            option.wait_for(state="visible", timeout=8000)
-        except PlaywrightTimeoutError as exc:
-            raise FormError(f"The option '{answer}' did not appear for '{label}'.") from exc
-        if option.count() != 1:
-            raise FormError(f"The option '{answer}' is not unique for '{label}'.")
-        option.click(timeout=8000)
+        _select_dropdown_option(page, control, label, answer)
+        if control.get_attribute("aria-expanded") == "true":
+            page.keyboard.press("Escape")
         return
     control.fill(answer, timeout=8000)
 
@@ -226,48 +250,33 @@ def _select_tools(page: Page, label: str, value: str) -> None:
         if combo is None:
             raise FormError(f"Could not identify the multi-select control for '{label}'.")
         for selection in selections:
-            combo.click(timeout=8000)
-            combo.fill(selection, timeout=8000)
-            option = page.get_by_role("option", name=selection, exact=True)
-            try:
-                option.wait_for(state="visible", timeout=8000)
-            except PlaywrightTimeoutError as exc:
-                raise FormError(
-                    f"Tool '{selection}' did not appear in the choices for '{label}'."
-                ) from exc
-            if option.count() != 1:
-                raise FormError(f"Tool '{selection}' is not uniquely available for '{label}'.")
-            option.click(timeout=8000)
+            _select_dropdown_option(page, combo, label, selection)
+        if combo.get_attribute("aria-expanded") == "true":
+            page.keyboard.press("Escape")
         return
 
     container = scope
+    combos = _answer_controls(container.get_by_role("combobox"))
+    combo = combos[0] if combos else None
     for selection in selections:
         checkbox = container.get_by_role("checkbox", name=selection, exact=True)
         if checkbox.count() == 1:
             checkbox.check(timeout=8000)
             continue
-        combos = _visible(container.get_by_role("combobox"))
-        if len(combos) == 1:
-            combo = combos[0]
-            combo.click(timeout=8000)
-            if combo.evaluate("(element) => ['input', 'textarea'].includes(element.tagName.toLowerCase())"):
-                combo.fill(selection, timeout=8000)
-            option = page.get_by_role("option", name=selection, exact=True)
-            try:
-                option.wait_for(state="visible", timeout=8000)
-            except PlaywrightTimeoutError as exc:
-                raise FormError(
-                    f"Tool '{selection}' did not appear in the choices for '{label}'."
-                ) from exc
-            if option.count() != 1:
-                raise FormError(f"Tool '{selection}' is not uniquely available for '{label}'.")
-            option.click(timeout=8000)
+        if combo is not None:
+            _select_dropdown_option(page, combo, label, selection)
             continue
         option = container.get_by_role("option", name=selection, exact=True)
         if option.count() == 1:
-            option.click(timeout=8000)
+            if (
+                option.get_attribute("aria-selected") != "true"
+                and option.get_attribute("aria-checked") != "true"
+            ):
+                option.click(timeout=8000)
             continue
         raise FormError(f"Tool '{selection}' is not an available choice for '{label}'.")
+    if combo is not None and combo.get_attribute("aria-expanded") == "true":
+        page.keyboard.press("Escape")
 
 
 def _select_matrix(page: Page, answers: dict[str, Any]) -> bool:
@@ -375,7 +384,8 @@ def _fill_field(page: Page, key: str, value: Any) -> bool:
     text_value = str(value)
     if key in {
         "full_name", "email", "phone_number", "college_name", "branch",
-        "state", "city", "year_of_study", "used_nano_banana_before",
+        "state", "city", "ambassador_name", "ambassador_email", "ambassador_gid",
+        "year_of_study", "used_nano_banana_before",
         "used_lyria_before", "preferred_ai_tool", "gemini_chat_link",
         "google_doc_link", "nano_banana_generation_link", "lyria_track_link",
     }:

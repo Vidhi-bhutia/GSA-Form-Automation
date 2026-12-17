@@ -55,7 +55,7 @@ EXAMPLE_ROW = {
     "the_win": "Fictional reflection.",
     "the_friction": "Fictional reflection.",
     "the_idea": "Fictional reflection.",
-    "tools_used": "Gemini Chat|Nano Banana|Lyria",
+    "tools_used": "Gemini Chat|Lyria",
     "tools_usage_description": "Fictional example only.",
     "used_nano_banana_before": "Never heard of it",
     "used_lyria_before": "Tried it once or twice",
@@ -75,6 +75,7 @@ EXAMPLE_ROW = {
     "nano_banana_future_usage_rating": "9",
     "submission_authorized": "NO",
 }
+TOOLS_USED_GUIDANCE = "Select one or more options and separate them with |, e.g. Gemini Chat|Lyria."
 
 
 def _format_sheet(sheet, data_row: int | None = None) -> None:
@@ -174,7 +175,7 @@ def _instructions_sheet(workbook: Workbook) -> None:
         ("Iterations", "Select the recorded range: 1-2, 3-5, 6-10, or 10+."),
         ("Proof links", "Provide the participant's own Gemini chat, Google Doc, Nano Banana generation and Lyria track links."),
         ("Prompts", "Keep original prompts, punctuation, and line breaks. If follow-up prompts are supplied, include 2 to 5."),
-        ("Tools used", "Separate multiple tools with |, e.g. Gemini Chat|Nano Banana|Lyria."),
+        ("Tools used", TOOLS_USED_GUIDANCE),
         ("Authorization", "Only set submission_authorized to YES when delegated submission is explicitly permitted."),
         ("Local checks", "The script cannot verify document contents, Google Doc sharing permissions, track duration, or link ownership."),
         ("Checklist", "Confirm the Google Doc contains board title, style, colour palette, motto, track title, genre, hook and lyrics."),
@@ -212,11 +213,21 @@ def generate_template(path: Path = INPUT_PATH, overwrite: bool = False) -> Path:
                     "lyria_first_output_usability": "Fictional example.",
                     "nano_banana_iterations": "2",
                     "lyria_iterations": "3",
+                    "tools_used": "Gemini Chat|Nano Banana|Lyria",
                 }
                 for column, old_value in legacy_values.items():
                     cell = example_sheet.cell(3, COLUMNS.index(column) + 1)
                     if cell.value == old_value:
                         cell.value = EXAMPLE_ROW[column]
+            if "Instructions" in existing.sheetnames:
+                instruction_sheet = existing["Instructions"]
+                for row in range(1, instruction_sheet.max_row + 1):
+                    if (
+                        instruction_sheet.cell(row, 1).value == "Tools used"
+                        and instruction_sheet.cell(row, 2).value
+                        == "Separate multiple tools with |, e.g. Gemini Chat|Nano Banana|Lyria."
+                    ):
+                        instruction_sheet.cell(row, 2).value = TOOLS_USED_GUIDANCE
             existing.save(path)
             existing.close()
             _ensure_results_workbook()

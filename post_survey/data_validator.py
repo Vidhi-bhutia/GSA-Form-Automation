@@ -17,6 +17,7 @@ from config import (
     OPTIONAL_COLUMNS,
     PROOF_LINK_COLUMNS,
     RATING_RANGES,
+    TOOLS_USED_OPTIONS,
     TOOLS,
     PREVIOUS_USE_OPTIONS,
     USABILITY_OPTIONS,
@@ -166,6 +167,22 @@ def validate_participant(row: dict[str, Any]) -> ValidationReport:
     preferred = _text(row.get("preferred_ai_tool")).strip()
     if preferred and preferred not in AI_TOOL_OPTIONS:
         report.errors.append("preferred_ai_tool must be one of: " + ", ".join(AI_TOOL_OPTIONS) + ".")
+
+    tools_used = _text(row.get("tools_used")).strip()
+    if tools_used:
+        selections = [item.strip() for item in tools_used.split("|")]
+        if any(not item for item in selections):
+            report.errors.append("tools_used must separate each selected option with |.")
+        elif len(set(selections)) != len(selections):
+            report.errors.append("tools_used cannot contain duplicate selections.")
+        elif any(item not in TOOLS_USED_OPTIONS for item in selections):
+            report.errors.append(
+                "tools_used must contain available options: "
+                + ", ".join(TOOLS_USED_OPTIONS)
+                + "."
+            )
+        elif "None" in selections and len(selections) > 1:
+            report.errors.append("'None' cannot be combined with other tools_used options.")
 
     links: list[tuple[str, str]] = []
     for column in PROOF_LINK_COLUMNS:

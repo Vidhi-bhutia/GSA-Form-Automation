@@ -74,6 +74,17 @@ PREVIOUS_USE_OPTIONS = (
     "Tried it once or twice",
     "Use it regularly",
 )
+TOOLS_USED_OPTIONS = (
+    "Gemini Chat",
+    "Gemini Advanced",
+    "Custom Gems",
+    "Gemini Canvas",
+    "Veo",
+    "Lyria",
+    "Gemini Deep Research",
+    "Other",
+    "None",
+)
 USABILITY_OPTIONS = (
     "Worked well right away",
     "Almost there — minor tweaks needed",

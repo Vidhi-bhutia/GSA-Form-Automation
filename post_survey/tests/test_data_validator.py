@@ -25,6 +25,7 @@ def valid_row(email="alex@example.com"):
         "lyria_first_output_usability": "Almost there — minor tweaks needed",
         "nano_banana_iterations": "1-2",
         "lyria_iterations": "3-5",
+        "tools_used": "Gemini Chat|Lyria",
         "nano_banana_followup_prompts": "Prompt one\nPrompt two",
         "perception_gemini": "Very positive",
         "perception_chatgpt": "Somewhat positive",
@@ -71,6 +72,15 @@ class ParticipantValidationTests(unittest.TestCase):
         row["preferred_ai_tool"] = "Very positive"
         report = validate_participant(row)
         self.assertTrue(any("preferred_ai_tool" in error for error in report.errors))
+
+    def test_tools_used_accepts_multiple_live_options_and_rejects_unknown_values(self):
+        row = valid_row()
+        report = validate_participant(row)
+        self.assertTrue(report.valid, report.errors + report.missing_proof)
+
+        row["tools_used"] = "Gemini Chat|Nano Banana"
+        report = validate_participant(row)
+        self.assertTrue(any("tools_used" in error for error in report.errors))
 
     def test_follow_up_count_is_checked_only_when_provided(self):
         row = valid_row()
