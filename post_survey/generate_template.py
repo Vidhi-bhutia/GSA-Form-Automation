@@ -61,8 +61,8 @@ EXAMPLE_ROW = {
     "used_lyria_before": "Tried it once or twice",
     "nano_banana_first_output_usability": "Worked well right away",
     "lyria_first_output_usability": "Almost there — minor tweaks needed",
-    "nano_banana_iterations": "1-2",
-    "lyria_iterations": "3-5",
+    "nano_banana_iterations": "1\u20132",
+    "lyria_iterations": "3\u20135",
     "perception_gemini": "Very positive",
     "perception_chatgpt": "Somewhat positive",
     "perception_claude": "Somewhat positive",
@@ -76,6 +76,7 @@ EXAMPLE_ROW = {
     "submission_authorized": "NO",
 }
 TOOLS_USED_GUIDANCE = "Select one or more options and separate them with |, e.g. Gemini Chat|Lyria."
+ITERATION_GUIDANCE = "Select the recorded range: 1\u20132, 3\u20135, 6\u201310, or 10+."
 
 
 def _format_sheet(sheet, data_row: int | None = None) -> None:
@@ -172,7 +173,7 @@ def _instructions_sheet(workbook: Workbook) -> None:
         ("Phone", "Enter a valid Indian mobile number; 10 digits or a +91-prefixed version are accepted."),
         ("Prior tool use", "Select Never heard of it, Had heard of it but never tried, Tried it once or twice, or Use it regularly."),
         ("Usability", "Select one of the recorded usability phrases from the dropdown."),
-        ("Iterations", "Select the recorded range: 1-2, 3-5, 6-10, or 10+."),
+        ("Iterations", ITERATION_GUIDANCE),
         ("Proof links", "Provide the participant's own Gemini chat, Google Doc, Nano Banana generation and Lyria track links."),
         ("Prompts", "Keep original prompts, punctuation, and line breaks. If follow-up prompts are supplied, include 2 to 5."),
         ("Tools used", TOOLS_USED_GUIDANCE),
@@ -219,9 +220,22 @@ def generate_template(path: Path = INPUT_PATH, overwrite: bool = False) -> Path:
                     cell = example_sheet.cell(3, COLUMNS.index(column) + 1)
                     if cell.value == old_value:
                         cell.value = EXAMPLE_ROW[column]
+                for column, old_value in {
+                    "nano_banana_iterations": "1-2",
+                    "lyria_iterations": "3-5",
+                }.items():
+                    cell = example_sheet.cell(3, COLUMNS.index(column) + 1)
+                    if cell.value == old_value:
+                        cell.value = EXAMPLE_ROW[column]
             if "Instructions" in existing.sheetnames:
                 instruction_sheet = existing["Instructions"]
                 for row in range(1, instruction_sheet.max_row + 1):
+                    if (
+                        instruction_sheet.cell(row, 1).value == "Iterations"
+                        and instruction_sheet.cell(row, 2).value
+                        == "Select the recorded range: 1-2, 3-5, 6-10, or 10+."
+                    ):
+                        instruction_sheet.cell(row, 2).value = ITERATION_GUIDANCE
                     if (
                         instruction_sheet.cell(row, 1).value == "Tools used"
                         and instruction_sheet.cell(row, 2).value

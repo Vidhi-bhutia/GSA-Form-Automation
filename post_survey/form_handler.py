@@ -279,6 +279,24 @@ def _select_tools(page: Page, label: str, value: str) -> None:
         page.keyboard.press("Escape")
 
 
+def _form_values(
+    answers: dict[str, Any],
+    common: dict[str, str],
+) -> dict[str, Any]:
+    values = {
+        key: value
+        for key, value in answers.items()
+        if (key in QUESTION_LABELS or key in MATRIX_COLUMNS)
+        and key != "submission_authorized"
+    }
+    values.update({
+        "ambassador_name": common["ambassador_name"],
+        "ambassador_email": common["ambassador_email"],
+        "ambassador_gid": common["ambassador_gid"],
+    })
+    return values
+
+
 def _select_matrix(page: Page, answers: dict[str, Any]) -> bool:
     headings = page.get_by_role("heading", name=_label_pattern(MATRIX_LABEL))
     if headings.count() == 0:
@@ -397,7 +415,7 @@ def _fill_field(page: Page, key: str, value: Any) -> bool:
             _select_choice(page, label, text_value.strip())
     elif key == "tools_used":
         _select_tools(page, label, text_value)
-    elif key in CHOICE_FIELDS or key in MATRIX_COLUMNS:
+    elif key in CHOICE_FIELDS:
         _select_choice(page, label, text_value.strip())
     elif key in RATING_FIELDS:
         _select_rating(page, key, value)
@@ -472,16 +490,7 @@ def fill_form(
         pass
     _check_title(page)
 
-    values = {
-        key: value
-        for key, value in answers.items()
-        if key in QUESTION_LABELS and key != "submission_authorized"
-    }
-    values.update({
-        "ambassador_name": common["ambassador_name"],
-        "ambassador_email": common["ambassador_email"],
-        "ambassador_gid": common["ambassador_gid"],
-    })
+    values = _form_values(answers, common)
     required_keys = (
         set(TEXT_FIELDS)
         | CHOICE_FIELDS
@@ -503,6 +512,8 @@ def fill_form(
             if _is_challenge(page):
                 raise ManualReviewRequired("Manual verification is still required.")
         for key in values:
+            if key in MATRIX_COLUMNS:
+                continue
             try:
                 if _fill_field(page, key, values[key]):
                     filled.add(key)

@@ -91,7 +91,7 @@ USABILITY_OPTIONS = (
     "Took a few tries to get it right",
     "Had to restart or change approach",
 )
-ITERATION_OPTIONS = ("1-2", "3-5", "6-10", "10+")
+ITERATION_OPTIONS = ("1\u20132", "3\u20135", "6\u201310", "10+")
 OPTIONAL_COLUMNS = frozenset({
     "nano_banana_followup_prompts",
     "tools_usage_description",
@@ -129,8 +129,8 @@ QUESTION_LABELS = {
     "used_lyria_before": "Had you used Lyria before this session?",
     "nano_banana_first_output_usability": "How usable was your first Nano Banana output?",
     "lyria_first_output_usability": "How usable was your first track from Lyria?",
-    "nano_banana_iterations": "How many iterations did it take before the Nano Banana vision board felt complete?",
-    "lyria_iterations": "How many iterations did it take before the Lyria track felt complete?",
+    "nano_banana_iterations": "How many iterations it took before the Nano Banana vision board felt complete?",
+    "lyria_iterations": "How many iterations it took before the Lyria track felt complete?",
     "preferred_ai_tool": (
         "Based on this event, which of these generative AI tools do you prefer to use most in the future? "
         "Please only select 1 answer."
@@ -211,6 +211,8 @@ def load_settings(require_ambassador: bool = True) -> Settings:
     ambassador_gid = _required("AMBASSADOR_GID") if require_ambassador else os.getenv("AMBASSADOR_GID", "").strip()
     if require_ambassador and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", ambassador_email):
         raise ConfigurationError("AMBASSADOR_EMAIL is not a valid email address.")
+    if require_ambassador and not re.fullmatch(r"[0-9]+", ambassador_gid):
+        raise ConfigurationError("AMBASSADOR_GID must contain digits only.")
     try:
         timeout = int(_required("TIMEOUT", "30000"))
         retries = int(_required("MAX_RETRIES", "3"))

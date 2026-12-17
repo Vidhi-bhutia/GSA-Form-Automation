@@ -23,8 +23,8 @@ def valid_row(email="alex@example.com"):
         "used_lyria_before": "Never heard of it",
         "nano_banana_first_output_usability": "Worked well right away",
         "lyria_first_output_usability": "Almost there — minor tweaks needed",
-        "nano_banana_iterations": "1-2",
-        "lyria_iterations": "3-5",
+        "nano_banana_iterations": "1\u20132",
+        "lyria_iterations": "3\u20135",
         "tools_used": "Gemini Chat|Lyria",
         "nano_banana_followup_prompts": "Prompt one\nPrompt two",
         "perception_gemini": "Very positive",
@@ -81,6 +81,12 @@ class ParticipantValidationTests(unittest.TestCase):
         row["tools_used"] = "Gemini Chat|Nano Banana"
         report = validate_participant(row)
         self.assertTrue(any("tools_used" in error for error in report.errors))
+
+    def test_iteration_ranges_require_the_live_en_dash_format(self):
+        row = valid_row()
+        row["nano_banana_iterations"] = "1-2"
+        report = validate_participant(row)
+        self.assertTrue(any("nano_banana_iterations" in error for error in report.errors))
 
     def test_follow_up_count_is_checked_only_when_provided(self):
         row = valid_row()
