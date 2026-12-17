@@ -8,3 +8,14 @@ pre_survey/automation.log
 pre_survey/.run_state.json
 pre_survey/__pycache__/
 pre_survey/.venv/
+post_survey/.env
+post_survey/students_post.xlsx
+post_survey/results_post.xlsx
+post_survey/email_mismatch_report.xlsx
+post_survey/submissions.db
+post_survey/submissions.db-shm
+post_survey/submissions.db-wal
+post_survey/logs/
+post_survey/__pycache__/
+post_survey/.venv/
+post_survey/venv/

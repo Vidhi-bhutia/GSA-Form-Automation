@@ -1,0 +1,11 @@
+.env
+students_post.xlsx
+results_post.xlsx
+email_mismatch_report.xlsx
+submissions.db
+submissions.db-shm
+submissions.db-wal
+logs/
+__pycache__/
+.venv/
+venv/
